@@ -1,6 +1,6 @@
 {
   "type": "vector.function",
-  "description": "Ranks startup ideas by competitive positioning quality, comparing how well each demonstrates strategic awareness of the competitive landscape. Evaluates competitive awareness, competitor comprehension, differentiation quality, differentiation sustainability, and status quo awareness. Returns a probability distribution across ideas where higher scores indicate stronger competitive positioning.",
+  "description": "Ranks startup ideas by competitive positioning quality. Evaluates competitive awareness, competitor comprehension, differentiation quality and sustainability, and status quo awareness. Returns a probability distribution where higher scores indicate stronger positioning.",
   "input_schema": {
     "type": "object",
     "description": "Input for ranking startup ideas by competitive positioning quality. Provide an array of YC-style competitive positioning responses to compare.",
