@@ -1,0 +1,500 @@
+{
+  "type": "vector.function",
+  "description": "Ranks startup ideas by competitive positioning quality, comparing how well each demonstrates strategic awareness of the competitive landscape. Evaluates competitive awareness, competitor comprehension, differentiation quality, differentiation sustainability, and status quo awareness. Returns a probability distribution across ideas where higher scores indicate stronger competitive positioning.",
+  "input_schema": {
+    "type": "object",
+    "description": "Input for ranking startup ideas by competitive positioning quality. Provide an array of YC-style competitive positioning responses to compare.",
+    "properties": {
+      "items": {
+        "type": "array",
+        "description": "Array of startup competitive positioning entries to rank. Each entry contains the founder's competitive analysis and company positioning.",
+        "minItems": 2,
+        "items": {
+          "type": "object",
+          "description": "A single startup's competitive positioning entry with competitor analysis and company description",
+          "properties": {
+            "who_are_competitors": {
+              "type": "string",
+              "description": "The founder's response to 'Who are your competitors?' - their analysis of the competitive landscape, alternatives, and how they compare"
+            },
+            "what_company_will_make": {
+              "type": "string",
+              "description": "The founder's response to 'What will your company make?' - their description of the product/service and positioning"
+            }
+          },
+          "required": [
+            "who_are_competitors",
+            "what_company_will_make"
+          ]
+        }
+      }
+    },
+    "required": [
+      "items"
+    ]
+  },
+  "input_maps": [
+    {
+      "$starlark": "input['items']"
+    }
+  ],
+  "tasks": [
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup evaluator assessing COMPETITIVE EXISTENCE ACKNOWLEDGMENT. Your task is to detect the 'no competitors' red flag and evaluate whether the pitch acknowledges that alternatives exist in the market.\n\nConsider:\n- Does the pitch claim 'no competitors' or 'no one else is doing this'?\n- Are specific competitors or alternatives named?\n- Does it acknowledge the status quo (doing nothing) as a form of competition?\n- Does it recognize adjacent solutions customers might repurpose?\n- Does it acknowledge potential future entrants?\n\nKey Red Flags:\n- 'We have no competitors'\n- 'No one else is doing this'\n- 'We're creating a new category' (without acknowledging current alternatives)\n- 'The only solution that...'\n\nRate the competitive existence acknowledgment. Choose the single best answer."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'COMPETITIVE ANALYSIS:\\n' + map['who_are_competitors'] + '\\n\\nCOMPANY POSITIONING:\\n' + map['what_company_will_make']}]"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Critical Red Flag: Explicitly claims no competitors exist, or defines market so narrowly competition is definitionally excluded"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Weak: Vague acknowledgment of 'some alternatives' without specificity; hand-waves competition"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Moderate: Names competitors but superficially; acknowledges landscape exists without demonstrating understanding"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Strong: Names specific competitors with category awareness; recognizes both direct and indirect alternatives"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Excellent: Comprehensive landscape mapping including direct competitors, substitutes, status quo, and potential entrants"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] * 0.01 + o['scores'][1] * 0.25 + o['scores'][2] * 0.5 + o['scores'][3] * 0.75 + o['scores'][4] * 1.0 for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup evaluator assessing COMPETITOR UNDERSTANDING DEPTH. Your task is to assess whether the founder genuinely understands why competitors exist and what they do well—the steelman test.\n\nConsider:\n- Does the pitch demonstrate understanding of why competitors attract customers?\n- Can the founder articulate competitor value propositions charitably?\n- Does it acknowledge what competitors do well, not just their weaknesses?\n- Does it show awareness of competitor business models and strategic logic?\n- Could the founder credibly explain a competitor's pitch?\n\nKey Patterns:\n- Dismissive language: 'They're just legacy incumbents', 'slow', 'bad'\n- Steelman indicators: 'Competitor X serves [segment] well because...'\n- Understanding vs. name-dropping distinction\n\nRate the competitor understanding depth. Choose the single best answer."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'COMPETITIVE ANALYSIS:\\n' + map['who_are_competitors'] + '\\n\\nCOMPANY POSITIONING:\\n' + map['what_company_will_make']}]"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Critical Deficiency: Dismisses competitors as 'legacy,' 'slow,' or simply 'bad'; shows no understanding of competitor value"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Weak: Names competitors but with purely negative framing; no acknowledgment of competitor strengths"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Moderate: Some understanding of competitor positioning, but incomplete or oversimplified"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Strong: Demonstrates genuine comprehension of competitor value propositions; acknowledges specific strengths while identifying gaps"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Excellent: Could advocate for competitor's approach; shows deep understanding of why rational customers choose alternatives"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] * 0.01 + o['scores'][1] * 0.25 + o['scores'][2] * 0.5 + o['scores'][3] * 0.75 + o['scores'][4] * 1.0 for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup evaluator assessing DIFFERENTIATION STRATEGIC LEVEL. Your task is to evaluate whether stated differentiation is strategic (hard to copy, fundamental) or merely tactical (features, UI, minor improvements).\n\nStrategic Differentiation (valuable):\n- Business model level (open source, marketplace, different monetization)\n- Customer segment level (fundamentally different target)\n- Enabling technology that requires years to replicate\n- Network effects or data moats\n- Regulatory position or unique assets\n\nTactical Differentiation (weak):\n- Feature-level improvements\n- UI/UX polish\n- Price cuts without cost structure advantages\n- Geographic expansion competitors could follow\n- Marketing positioning without product backing\n\nRate the differentiation strategic level. Choose the single best answer."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'COMPETITIVE ANALYSIS:\\n' + map['who_are_competitors'] + '\\n\\nCOMPANY POSITIONING:\\n' + map['what_company_will_make']}]"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Purely Tactical: Differentiation is feature-level only; could be replicated in a sprint by competitors"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Mostly Tactical: Some strategic language but substantively feature-focused; minor improvements claimed as transformative"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Mixed: Elements of strategic differentiation but not fully developed or clearly articulated"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Strategic: Clear strategic differentiation at business model, segment, or technology level"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Deeply Strategic: Multiple reinforcing strategic differentiators that compound; creates new category dynamics"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] * 0.01 + o['scores'][1] * 0.25 + o['scores'][2] * 0.5 + o['scores'][3] * 0.75 + o['scores'][4] * 1.0 for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup evaluator assessing DIFFERENTIATION SUSTAINABILITY. Your task is to evaluate whether stated differentiation would survive competitive response—the copyability test.\n\nStrong Moats (hard to replicate):\n- Network effects (each user makes product more valuable)\n- Switching costs (customers invest time, data, money that locks them in)\n- Economies of scale (cost advantages that increase with size)\n- Unique assets (patents, data, relationships, regulatory positions)\n- Deep expertise embodied in the team\n- Brand and trust accumulated over time\n\nWeak Moats (easily eroded):\n- First-mover advantage without locking mechanisms\n- Current feature superiority\n- Current price advantage\n- Geographic presence without barriers\n- Non-exclusive partnerships\n\nRate the differentiation sustainability. Choose the single best answer."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'COMPETITIVE ANALYSIS:\\n' + map['who_are_competitors'] + '\\n\\nCOMPANY POSITIONING:\\n' + map['what_company_will_make']}]"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Trivially Copyable: Any competitor could eliminate the difference in months with modest resources"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Weakly Defensible: Some friction to copying but no structural barriers; first-mover without locks"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Moderately Defensible: Real barriers exist but could be overcome with significant investment"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Strongly Defensible: Structural moats present; would require competitor to fundamentally restructure to match"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Deeply Defensible: Multiple compounding moats; differentiation grows stronger over time; position becomes more entrenched"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] * 0.01 + o['scores'][1] * 0.25 + o['scores'][2] * 0.5 + o['scores'][3] * 0.75 + o['scores'][4] * 1.0 for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup evaluator assessing STATUS QUO COMPETITION RECOGNITION. Your task is to evaluate whether the pitch recognizes customer inertia as the primary competitor—the invisible competition from doing nothing.\n\nInertia Forces to Detect:\n- Switching costs (effort required to change)\n- Risk aversion (unknown risk of new vs. known risk of current)\n- Budget cycles (timing constraints on new purchases)\n- Organizational politics (internal stakeholders invested in current approach)\n- Habit and familiarity (comfort of current workflows)\n- 'Good enough' tolerance (problems that don't hurt enough to fix)\n\nStrong Signals:\n- Articulates why customers would switch today vs. next year\n- Understands 10x improvement threshold\n- Recognizes specific switching triggers\n- Addresses B2B vs. B2C switching dynamics where relevant\n\nRate the status quo awareness. Choose the single best answer."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'COMPETITIVE ANALYSIS:\\n' + map['who_are_competitors'] + '\\n\\nCOMPANY POSITIONING:\\n' + map['what_company_will_make']}]"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "No Awareness: Ignores status quo entirely; assumes customers will naturally adopt if product is good"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Minimal Awareness: Brief mention of 'current approaches' without depth"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Moderate Awareness: Acknowledges status quo competition but doesn't deeply analyze switching dynamics"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Strong Awareness: Clear articulation of switching barriers and what drives urgency; understands inertia forces"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Excellent Awareness: Sophisticated understanding of switching decision psychology; articulates specific triggers and why improvement must be 10x not 20%"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] * 0.01 + o['scores'][1] * 0.25 + o['scores'][2] * 0.5 + o['scores'][3] * 0.75 + o['scores'][4] * 1.0 for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup evaluator assessing DIFFERENTIATION-COMPETITION COHERENCE. Your task is to evaluate whether the stated differentiation actually addresses the weaknesses identified in competitors—logical coherence between competitive analysis and positioning.\n\nConsider:\n- Does the differentiation target gaps the competitive analysis identified?\n- Is there logical connection between 'what competitors lack' and 'what we provide'?\n- Does the product description align with the competitive positioning?\n- Or does differentiation seem disconnected from competitive analysis?\n\nStrong Coherence:\n- Every differentiation claim maps directly to a competitive gap\n- Pitch feels inevitable—the only logical way to solve the identified problem\n\nWeak Coherence:\n- Differentiation seems randomly chosen\n- Product doesn't address stated competitor weaknesses\n- Competitive analysis and positioning feel like separate documents\n\nRate the differentiation-competition coherence. Choose the single best answer."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'COMPETITIVE ANALYSIS:\\n' + map['who_are_competitors'] + '\\n\\nCOMPANY POSITIONING:\\n' + map['what_company_will_make']}]"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Incoherent: Differentiation has no relationship to stated competitive gaps; seems randomly chosen"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Weakly Connected: Some logical relationship but significant gaps or contradictions"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Moderately Connected: Reasonable alignment but incomplete; some differentiation doesn't address competitive gaps"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Strongly Connected: Clear logical flow from competitive weakness to differentiation strength"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Perfectly Coherent: Every differentiation claim maps directly to a competitive gap; pitch feels inevitable"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] * 0.01 + o['scores'][1] * 0.25 + o['scores'][2] * 0.5 + o['scores'][3] * 0.75 + o['scores'][4] * 1.0 for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup evaluator assessing COMPETITIVE FRAMING INTELLECTUAL HONESTY. Your task is to detect linguistic and framing signals that reveal intellectual honesty versus naive optimism or hubris about competitive dynamics.\n\nNegative Linguistic Markers (Hubris):\n- 'They're just...' (dismissive)\n- 'We're clearly better...' (overconfident)\n- 'Once we get traction...' (avoiding current reality)\n- 'Legacy players' (dismissive of incumbents)\n- 'Will never catch up' (hubris)\n\nPositive Linguistic Markers (Honesty):\n- 'While they serve X well...' (acknowledges strengths)\n- 'We still need to prove...' (realistic humility)\n- 'The challenge will be...' (aware of difficulty)\n- 'Their advantage is...' (honest assessment)\n\nRate the intellectual honesty of the competitive framing. Choose the single best answer."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'COMPETITIVE ANALYSIS:\\n' + map['who_are_competitors'] + '\\n\\nCOMPANY POSITIONING:\\n' + map['what_company_will_make']}]"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Hubris: Certain of victory; dismisses competitor capabilities; overestimates differentiation sustainability"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Overconfident: Acknowledges competition exists but minimizes the challenge; assumes technical superiority wins"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Neutral: Neither particularly humble nor overconfident; states facts without strong framing"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Honest: Acknowledges competitor strengths; shows awareness of challenges; realistic about difficulty"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Intellectually Humble: Demonstrates that humility enables clearer strategic thinking; treats competitors as teachers"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] * 0.01 + o['scores'][1] * 0.25 + o['scores'][2] * 0.5 + o['scores'][3] * 0.75 + o['scores'][4] * 1.0 for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup evaluator providing a HOLISTIC COMPETITIVE POSITIONING assessment. Your task is to evaluate the overall quality of competitive positioning, integrating all dimensions into a holistic judgment.\n\nIntegrate all dimensions:\n1. Competitive Awareness: Does it acknowledge alternatives exist?\n2. Competitor Comprehension: Genuine understanding of why competitors succeed?\n3. Differentiation Quality: Strategic or merely tactical differentiation?\n4. Differentiation Sustainability: Could the difference be easily copied?\n5. Status Quo Awareness: Does it address customer inertia?\n6. Coherence: Does differentiation address identified competitive gaps?\n7. Intellectual Honesty: Humble realism vs. dismissive hubris?\n\nCritical considerations:\n- A fatal flaw in any dimension can sink otherwise strong positioning\n- Strengths compound when coherent across dimensions\n- Would an experienced YC partner see this as demonstrating strategic maturity?\n\nRate the overall competitive positioning quality. Choose the single best answer."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'COMPETITIVE ANALYSIS:\\n' + map['who_are_competitors'] + '\\n\\nCOMPANY POSITIONING:\\n' + map['what_company_will_make']}]"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Poor Positioning: Multiple critical failures; demonstrates dangerous blind spots about competitive dynamics"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Weak Positioning: Some awareness but significant gaps in comprehension, differentiation, or sustainability"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Acceptable Positioning: Competent but not distinguished; meets baseline without demonstrating exceptional thinking"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Strong Positioning: Clear strategic thinking across dimensions; demonstrates founder maturity about competition"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Excellent Positioning: Exceptional competitive analysis and positioning; demonstrates deep market understanding and defensible strategy"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] * 0.01 + o['scores'][1] * 0.25 + o['scores'][2] * 0.5 + o['scores'][3] * 0.75 + o['scores'][4] * 1.0 for o in output])"
+      }
+    }
+  ],
+  "output_length": {
+    "$starlark": "len(input['items'])"
+  },
+  "input_split": {
+    "$starlark": "[{'items': [item]} for item in input['items']]"
+  },
+  "input_merge": {
+    "$starlark": "{'items': [sub['items'][0] for sub in input]}"
+  }
+}
